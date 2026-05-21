@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AHSAN TECH Fruit 🍓 Cutter</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&family=Bebas+Neue&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #0a0a2a 0%, #1a1a3a 50%, #0a0a2a 100%);
+            color: white;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh;
+            touch-action: none;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(100, 0, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 80% 70%, rgba(255, 0, 100, 0.1) 0%, transparent 20%),
+                repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255, 255, 255, 0.03) 2px, rgba(255, 255, 255, 0.03) 4px);
+            z-index: -1;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            max-height: 600px;
+            background: 
+                radial-gradient(ellipse at top, rgba(30, 30, 60, 0.8) 0%, rgba(10, 10, 30, 0.9) 70%),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 150, 255, 0.1) 2px, rgba(0, 150, 255, 0.1) 4px);
+            border: 4px solid;
+            border-image: linear-gradient(45deg, #00ccff, #ff00cc, #00ffaa) 1;
+            border-radius: 15px;
+            box-shadow: 
+                0 0 40px rgba(0, 200, 255, 0.3),
+                inset 0 0 40px rgba(0, 100, 255, 0.2);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewport='0 0 100 100' style='fill:%23ff0055;font-size:32px;filter:drop-shadow(0 0 3px %23ff0055);'><text y='55%'>⚔️</text></svg>") 20 20, auto;
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: clamp(20px, 5vw, 28px);
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(0, 200, 255, 0.8);
+            font-family: 'Orbitron', monospace;
+            z-index: 5;
+            background: rgba(0, 10, 30, 0.7);
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 2px solid rgba(0, 200, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.2);
+        }
+
+        #score-board, #lives-board {
+            padding: 8px 20px;
+            background: linear-gradient(90deg, rgba(0, 40, 80, 0.7) 0%, rgba(0, 60, 120, 0.7) 100%);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 200, 255, 0.4);
+            box-shadow: 
+                0 0 15px rgba(0, 150, 255, 0.3),
+                inset 0 0 10px rgba(0, 100, 255, 0.2);
+        }
+
+        #score-board span, #lives-board span {
+            display: inline-block;
+            min-width: 40px;
+            text-align: right;
+            font-weight: 700;
+            color: #00ffea;
+            text-shadow: 0 0 8px rgba(0, 255, 234, 0.8);
+        }
+
+        .life-heart {
+            color: #ff0055;
+            font-size: clamp(22px, 4vw, 30px);
+            margin-left: 5px;
+            animation: pulse 1.2s infinite alternate;
+            filter: drop-shadow(0 0 3px #ff0055);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: drop-shadow(0 0 3px #ff0055); }
+            100% { transform: scale(1.2); filter: drop-shadow(0 0 8px #ff0055); }
+        }
+
+        #start-screen, #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(0, 20, 40, 0.95) 0%, rgba(0, 10, 30, 0.98) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 10;
+            backdrop-filter: blur(8px);
+            border: 3px solid transparent;
+            border-image: linear-gradient(45deg, #00ccff, #ff00cc, #00ffaa) 1;
+        }
+
+        #start-screen h1, #game-over-screen h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(50px, 12vw, 90px);
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #00ccff, #ff00cc, #00ffaa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 30px rgba(0, 200, 255, 0.5);
+            letter-spacing: 2px;
+            line-height: 1;
+        }
+
+        #start-screen h1::after {
+            content: '🍓';
+            display: block;
+            font-size: 0.8em;
+            margin-top: -10px;
+        }
+
+        #start-screen p, #game-over-screen p {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(18px, 4vw, 28px);
+            margin-bottom: 40px;
+            color: #a0e7ff;
+            text-shadow: 0 0 10px rgba(0, 200, 255, 0.5);
+        }
+
+        #startButton, #restartButton {
+            padding: 20px 50px;
+            font-size: clamp(20px, 5vw, 32px);
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            background: linear-gradient(145deg, #ff0055 0%, #ff3300 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 
+                0 8px 0px #990033,
+                0 15px 25px rgba(255, 0, 85, 0.3),
+                inset 0 2px 0px rgba(255, 255, 255, 0.2);
+            transition: all 0.15s ease-out;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #startButton::before, #restartButton::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        #startButton:hover::before, #restartButton:hover::before {
+            left: 100%;
+        }
+
+        #startButton:hover, #restartButton:hover {
+            background: linear-gradient(145deg, #ff3366 0%, #ff5533 100%);
+            box-shadow: 
+                0 6px 0px #990033,
+                0 12px 20px rgba(255, 0, 85, 0.4),
+                inset 0 2px 0px rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        #startButton:active, #restartButton:active {
+            background: linear-gradient(145deg, #cc0044 0%, #cc2200 100%);
+            box-shadow: 
+                0 2px 0px #990033,
+                0 5px 10px rgba(255, 0, 85, 0.5),
+                inset 0 2px 0px rgba(255, 255, 255, 0.1);
+            transform: translateY(6px);
+        }
+
+        #combo-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 0px;
+            color: transparent;
+            background: linear-gradient(45deg, #ff0055, #ffaa00, #00ffaa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            text-shadow: 
+                0 0 20px rgba(255, 0, 85, 0.8),
+                0 0 40px rgba(255, 170, 0, 0.6);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            z-index: 6;
+            letter-spacing: 3px;
+        }
+
+        #combo-text.show {
+            font-size: clamp(70px, 18vw, 120px);
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1) rotate(-5deg);
+        }
+
+        #combo-text.fade {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.9) rotate(5deg);
+            font-size: clamp(60px, 15vw, 100px);
+        }
+
+        /* Digital score popup */
+        .score-popup {
+            position: absolute;
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            color: #00ffea;
+            text-shadow: 0 0 10px rgba(0, 255, 234, 0.8);
+            opacity: 0;
+            animation: scorePopup 1s forwards;
+            pointer-events: none;
+            z-index: 7;
+        }
+
+        @keyframes scorePopup {
+            0% { transform: translateY(0) scale(0.5); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.2); opacity: 0; }
+        }
+
+        #ad-banner-container {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(90deg, #0a0a2a 0%, #1a1a3a 100%);
+            border-top: 2px solid rgba(0, 200, 255, 0.3);
+            z-index: 1000;
+        }
+
+        /* Glitch effect for special events */
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        .glitch-effect {
+            animation: glitch 0.3s linear;
+        }
+
+        @media (max-width: 600px) and (orientation: portrait) {
+            #game-container {
+                max-width: 100vw;
+                height: calc(100dvh - 50px);
+                max-height: calc(100dvh - 50px);
+                border-radius: 0;
+                border: none;
+                border-bottom: 3px solid;
+                border-image: linear-gradient(45deg, #00ccff, #ff00cc, #00ffaa) 1;
+            }
+            #ad-banner-container {
+                display: flex;
+            }
+            #ui-container {
+                top: 10px;
+                left: 10px;
+                right: 10px;
+                padding: 8px 15px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="combo-text"></div>
+        <canvas id="gameCanvas"></canvas>
+        <div id="ui-container">
+            <div id="score-board">SCORE: <span id="score">0</span></div>
+            <div id="lives-board">LIVES: <span id="lives-emojis">❤️❤️❤️</span></div>
+        </div>
+        <div id="start-screen">
+            <h1>AHSAN TECH FRUIT CUTTER</h1>
+            <p>Slice fruits, avoid bombs! ⚔️🍓</p>
+            <button id="startButton">START GAME</button>
+        </div>
+        <div id="game-over-screen" style="display: none;">
+            <h1>GAME OVER!</h1>
+            <p>FINAL SCORE: <span id="finalScore">0</span></p>
+            <button id="restartButton">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <div id="ad-banner-container">
+        <script type="text/javascript">
+            atOptions = {
+                'key' : '75b845db75b53cc30ba073a741f5f8e5',
+                'format' : 'iframe',
+                'height' : 50,
+                'width' : 320,
+                'params' : {}
+            };
+        </script>
+        <script type="text/javascript" src="//www.highperformanceformat.com/75b845db75b53cc30ba073a741f5f8e5/invoke.js"></script>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const gameContainer = document.getElementById('game-container');
+            const startScreen = document.getElementById('start-screen');
+            const gameOverScreen = document.getElementById('game-over-screen');
+            const startButton = document.getElementById('startButton');
+            const restartButton = document.getElementById('restartButton');
+            const scoreDisplay = document.getElementById('score');
+            const livesEmojisDisplay = document.getElementById('lives-emojis');
+            const finalScoreDisplay = document.getElementById('finalScore');
+            const comboTextElement = document.getElementById('combo-text');
+
+            // Game configuration - yeh constant hai, reset nahi hoga
+            const GAME_CONFIG = {
+                FRUITS_EMOJIS: ['🍓', '🍒', '🍉', '🍊', '🍎', '🍌', '🍍', '🥝', '🍑', '🥭'],
+                BOMB_EMOJI: '💥',
+                SPLATTER_EMOJIS: ['✨', '💫', '🌟', '⚡', '🔸', '🔹'],
+                
+                // FIXED: Initial spawn frequency ko thoda increase kiya taki shuru mein normal speed rahe
+                INITIAL_SPAWN_FREQUENCY: 1200, // 1.2 seconds (pehle 1100 tha)
+                MIN_SPAWN_FREQUENCY: 500,      // Minimum 0.5 seconds (pehle 400 tha)
+                MAX_SPAWN_FREQUENCY: 1500,     // Maximum 1.5 seconds (pehle 1300 tha)
+                
+                // FIXED: Speed increase ko reduce kiya taki zyada tez na ho jaye
+                SPEED_INCREASE_PER_SCORE: 1.5, // Pehle 2.5 tha
+                
+                // Spawn limits
+                MAX_OBJECTS_ON_SCREEN: 12,
+                MAX_OBJECTS_FOR_BURST: 10,
+                
+                // Game mechanics
+                POINTS_PER_FRUIT: 10,
+                COMBO_THRESHOLD: 3,
+                COMBO_BONUS_POINTS: 5,
+                INITIAL_LIVES: 3,
+                
+                // Spawn probabilities
+                BOMB_SPAWN_PROBABILITY: 0.15,
+                BURST_SPAWN_PROBABILITY: 0.35,
+                
+                // Object physics
+                BASE_GRAVITY: 0.15,
+                MIN_SPAWN_DELAY: 200,  // Pehle 150 tha
+                MAX_SPAWN_DELAY: 300   // Pehle 250 tha
+            };
+
+            // Sound placeholders
+            const sounds = {
+                slice: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA"),
+                bomb: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA"),
+                gameOver: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA"),
+                miss: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA"),
+                combo: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA")
+            };
+
+            const silentAudio = new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA");
+            Object.values(sounds).forEach(sound => { sound.preload = 'auto'; });
+
+            // FIXED: Yeh variables har naye game ke liye reset honge
+            let score = 0;
+            let lives = GAME_CONFIG.INITIAL_LIVES;
+            let gameActive = false;
+            let objects = [];
+            let particles = [];
+            let sliceTrail = [];
+            const MAX_TRAIL_LENGTH = 15;
+            let isSlicing = false;
+
+            let currentCombo = 0;
+            let fruitsSlicedThisSwipe = 0;
+            let comboTimeout = null;
+            
+            // FIXED: Yeh variables har game ke liye alag alag honge
+            let currentSpawnFrequency = GAME_CONFIG.INITIAL_SPAWN_FREQUENCY;
+            let spawnIntervalId = null;
+            let gameLoopId = null;
+
+            function playAudio(sound) {
+                if (!sound || !audioUnlocked) return;
+                sound.currentTime = 0;
+                const playPromise = sound.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.log("Audio play error:", error);
+                    });
+                }
+            }
+
+            const baseEmojiSize = () => {
+                const smallerDimension = Math.min(canvas.width, canvas.height);
+                if (canvas.width < 450 || canvas.height < 450) {
+                    return smallerDimension * 0.17;
+                } else if (canvas.width < 700) {
+                    return smallerDimension * 0.14;
+                } else {
+                    return smallerDimension * 0.1;
+                }
+            };
+
+            function resizeCanvas() {
+                const availableWidth = gameContainer.clientWidth;
+                const availableHeight = gameContainer.clientHeight;
+
+                canvas.width = availableWidth;
+                canvas.height = availableHeight;
+
+                objects.forEach(obj => {
+                    obj.fontSize = baseEmojiSize() * obj.scale;
+                    obj.radius = obj.fontSize * 0.4;
+                });
+
+                particles.forEach(p => {
+                    if (p.isEmojiParticle) {
+                         p.fontSize = baseEmojiSize() * 0.7;
+                    }
+                });
+            }
+            window.addEventListener('resize', resizeCanvas);
+
+            class GameObject {
+                 constructor(x, y, emoji) {
+                    this.x = x;
+                    this.y = y;
+                    this.emoji = emoji;
+                    this.isBomb = emoji === GAME_CONFIG.BOMB_EMOJI;
+                    this.scale = 0.8 + Math.random() * 0.4;
+                    this.fontSize = baseEmojiSize() * this.scale;
+                    this.radius = this.fontSize * 0.4;
+
+                    this.velocityX = 0;
+                    this.velocityY = 0;
+                    this.gravity = GAME_CONFIG.BASE_GRAVITY * (Math.max(300, canvas.height) / 600) + (Math.random() * 0.02);
+                    this.rotation = (Math.random() - 0.5) * Math.PI;
+                    this.rotationSpeed = (Math.random() - 0.5) * 0.05;
+
+                    this.sliced = false;
+                    this.sliceParts = [];
+                    this.id = Math.random().toString(36).substr(2, 9);
+                    this.glow = this.isBomb ? 'rgba(255, 50, 0, 0.5)' : 'rgba(0, 200, 255, 0.3)';
+                }
+
+                update() {
+                    if (!this.sliced) {
+                        this.velocityY += this.gravity;
+                        this.x += this.velocityX;
+                        this.y += this.velocityY;
+                        this.rotation += this.rotationSpeed;
+
+                        if (this.x - this.radius < 0 && this.velocityX < 0) {
+                            this.x = this.radius;
+                            this.velocityX *= -0.7;
+                            this.rotationSpeed *= -0.5;
+                        }
+                        else if (this.x + this.radius > canvas.width && this.velocityX > 0) {
+                            this.x = canvas.width - this.radius;
+                            this.velocityX *= -0.7;
+                            this.rotationSpeed *= -0.5;
+                        }
+
+                        if (this.y - this.radius < 0 && this.velocityY < 0) {
+                            this.y = this.radius;
+                            this.velocityY *= -0.3;
+                        }
+
+                    } else {
+                        this.sliceParts.forEach(part => {
+                            part.velocityY += this.gravity * 1.1;
+                            part.x += part.velocityX;
+                            part.y += part.velocityY;
+                            part.alpha -= 0.018;
+                            part.rotation += part.rotationSpeed;
+                        });
+                        this.sliceParts = this.sliceParts.filter(p => p.alpha > 0);
+                    }
+
+                    if (this.y - this.radius > canvas.height + this.fontSize && !this.sliced) {
+                        if (!this.isBomb) {
+                            loseLife(true);
+                        }
+                        return false;
+                    }
+                    if (this.sliced && this.sliceParts.length === 0) {
+                        return false;
+                    }
+                    return true;
+                }
+
+                draw() {
+                    ctx.font = `${this.fontSize}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    if (!this.sliced) {
+                        ctx.save();
+                        ctx.shadowColor = this.glow;
+                        ctx.shadowBlur = this.isBomb ? 20 : 15;
+                        ctx.translate(this.x, this.y);
+                        ctx.rotate(this.rotation);
+                        ctx.fillText(this.emoji, 0, 0);
+                        ctx.restore();
+                    } else {
+                        this.sliceParts.forEach(part => {
+                            ctx.save();
+                            ctx.globalAlpha = part.alpha;
+                            ctx.translate(part.x, part.y);
+                            ctx.rotate(part.rotation);
+                            ctx.font = `${part.fontSize}px Arial`;
+                            ctx.fillText(part.emoji, 0, 0);
+                            ctx.restore();
+                        });
+                    }
+                }
+
+                slice(sliceAngle) {
+                    if (this.sliced) return;
+                    this.sliced = true;
+
+                    createSplatter(this.x, this.y, this.isBomb);
+
+                    if (this.isBomb) {
+                        playAudio(sounds.bomb);
+                        resetCombo();
+                        return;
+                    } else {
+                        playAudio(sounds.slice);
+                        incrementCombo(this.id);
+                    }
+
+                    const numParts = 2;
+                    const partSpeedBase = this.radius * 0.15;
+
+                    for (let i = 0; i < numParts; i++) {
+                        const angleOffset = (i === 0) ? -Math.PI / 3.5 : Math.PI / 3.5;
+                        const partSpeed = partSpeedBase + Math.random() * partSpeedBase * 0.5;
+                        this.sliceParts.push({
+                            emoji: this.emoji,
+                            x: this.x,
+                            y: this.y,
+                            fontSize: this.fontSize * 0.75,
+                            velocityX: this.velocityX * 0.3 + Math.cos(sliceAngle + angleOffset) * partSpeed,
+                            velocityY: this.velocityY * 0.3 + Math.sin(sliceAngle + angleOffset) * partSpeed - (this.radius * 0.08),
+                            rotation: this.rotation,
+                            rotationSpeed: (Math.random() - 0.5) * 0.25,
+                            alpha: 1.0
+                        });
+                    }
+                }
+            }
+
+            class Particle {
+                constructor(x, y, color, size, velocityX, velocityY) {
+                    this.x = x; this.y = y; this.color = color; this.size = size;
+                    this.velocityX = velocityX; this.velocityY = velocityY;
+                    this.alpha = 1.0; this.gravity = 0.08;
+                }
+                update() {
+                    this.velocityY += this.gravity; this.x += this.velocityX; this.y += this.velocityY;
+                    this.alpha -= 0.025; return this.alpha > 0;
+                }
+                draw() {
+                    ctx.save(); ctx.globalAlpha = this.alpha; ctx.fillStyle = this.color;
+                    ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            function createSplatter(x, y, isBombEffect) {
+                const numParticles = isBombEffect ? 40 : 25;
+                const baseColor = isBombEffect ? '#ff3300' : '#00ffaa';
+                for (let i = 0; i < numParticles; i++) {
+                    const size = Math.random() * (isBombEffect ? 10 : 7) + 2;
+                    const speed = Math.random() * (isBombEffect ? 9 : 6) + 1.5;
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocityX = Math.cos(angle) * speed;
+                    const velocityY = Math.sin(angle) * speed - (isBombEffect ? 3 : 2);
+                    const color = isBombEffect ? 
+                        (Math.random() < 0.5 ? '#ff3300' : '#ffaa00') : 
+                        (Math.random() < 0.5 ? '#00ffaa' : '#00ccff');
+                    particles.push(new Particle(x, y, color, size, velocityX, velocityY));
+                }
+                if (!isBombEffect) {
+                    const splatterEmoji = GAME_CONFIG.SPLATTER_EMOJIS[Math.floor(Math.random() * GAME_CONFIG.SPLATTER_EMOJIS.length)];
+                    particles.push({
+                        emoji: splatterEmoji, x: x, y: y, fontSize: baseEmojiSize() * 0.7, alpha: 1.0, isEmojiParticle: true,
+                        update: function() { this.alpha -= 0.04; return this.alpha > 0;},
+                        draw: function() {
+                            ctx.save(); ctx.globalAlpha = this.alpha; ctx.font = `${this.fontSize}px Arial`;
+                            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                            ctx.fillText(this.emoji, this.x, this.y); ctx.restore();
+                        }
+                    });
+                }
+            }
+
+            function createScorePopup(x, y, points) {
+                const popup = document.createElement('div');
+                popup.className = 'score-popup';
+                popup.textContent = `+${points}`;
+                popup.style.left = `${x}px`;
+                popup.style.top = `${y}px`;
+                gameContainer.appendChild(popup);
+                setTimeout(() => {
+                    if (popup.parentNode) {
+                        popup.parentNode.removeChild(popup);
+                    }
+                }, 1000);
+            }
+
+            let slicedFruitIDsThisSwipe = new Set();
+
+            function incrementCombo(fruitID) {
+                if (slicedFruitIDsThisSwipe.has(fruitID)) return;
+                slicedFruitIDsThisSwipe.add(fruitID);
+                fruitsSlicedThisSwipe++;
+                currentCombo = fruitsSlicedThisSwipe;
+
+                if (currentCombo >= GAME_CONFIG.COMBO_THRESHOLD) {
+                    score += GAME_CONFIG.COMBO_BONUS_POINTS;
+                    scoreDisplay.textContent = score;
+                    showComboText(currentCombo);
+                    if (currentCombo === GAME_CONFIG.COMBO_THRESHOLD) {
+                        playAudio(sounds.combo);
+                    }
+                }
+                clearTimeout(comboTimeout);
+                comboTimeout = setTimeout(resetComboOnTimeout, 800);
+            }
+
+            function showComboText(count) {
+                comboTextElement.textContent = `COMBO ${count}X!`;
+                comboTextElement.classList.remove('fade');
+                comboTextElement.classList.add('show');
+                setTimeout(() => {
+                    comboTextElement.classList.remove('show');
+                    comboTextElement.classList.add('fade');
+                }, 600);
+                setTimeout(() => {
+                    if (!comboTextElement.classList.contains('show')) {
+                        comboTextElement.classList.remove('fade');
+                    }
+                }, 800);
+            }
+
+            function resetCombo() {
+                currentCombo = 0;
+                fruitsSlicedThisSwipe = 0;
+                slicedFruitIDsThisSwipe.clear();
+            }
+            
+            function resetComboOnTimeout() {
+                if (isSlicing) return;
+                resetCombo();
+            }
+
+            function spawnObject() {
+                if (!gameActive || objects.length > GAME_CONFIG.MAX_OBJECTS_ON_SCREEN) {
+                    return;
+                }
+
+                const isBombSpawn = Math.random() < GAME_CONFIG.BOMB_SPAWN_PROBABILITY;
+                const emoji = isBombSpawn ? GAME_CONFIG.BOMB_EMOJI : 
+                    GAME_CONFIG.FRUITS_EMOJIS[Math.floor(Math.random() * GAME_CONFIG.FRUITS_EMOJIS.length)];
+
+                const currentBaseSize = baseEmojiSize();
+                const objectScale = 0.8 + Math.random() * 0.4;
+                const objectInitialActualSize = currentBaseSize * objectScale;
+
+                let x, y, velX, velY;
+                const spawnEdge = Math.random();
+
+                const baseThrowSpeedY = canvas.height / 50 + Math.random() * (canvas.height / 120);
+                const baseSideSpeedX = canvas.width / 70 + Math.random() * (canvas.width / 150);
+
+                if (spawnEdge < 0.7 || canvas.height < 350) {
+                    x = Math.random() * (canvas.width * 0.8) + (canvas.width * 0.1);
+                    y = canvas.height + objectInitialActualSize;
+                    velX = (Math.random() - 0.5) * (canvas.width / 70);
+                    velY = -baseThrowSpeedY;
+                } else if (spawnEdge < 0.85) {
+                    x = -objectInitialActualSize;
+                    y = Math.random() * (canvas.height * 0.5) + (canvas.height * 0.25);
+                    velX = baseSideSpeedX * (0.8 + Math.random() * 0.4);
+                    velY = -(Math.random() * (baseThrowSpeedY / 3.5) + (baseThrowSpeedY / 5.5));
+                } else {
+                    x = canvas.width + objectInitialActualSize;
+                    y = Math.random() * (canvas.height * 0.5) + (canvas.height * 0.25);
+                    velX = -baseSideSpeedX * (0.8 + Math.random() * 0.4);
+                    velY = -(Math.random() * (baseThrowSpeedY / 3.5) + (baseThrowSpeedY / 5.5));
+                }
+
+                const newObj = new GameObject(x, y, emoji);
+                newObj.velocityX = velX;
+                newObj.velocityY = velY;
+                newObj.fontSize = currentBaseSize * newObj.scale;
+                newObj.radius = newObj.fontSize * 0.4;
+
+                objects.push(newObj);
+
+                if (Math.random() < GAME_CONFIG.BURST_SPAWN_PROBABILITY && objects.length < GAME_CONFIG.MAX_OBJECTS_FOR_BURST) {
+                    setTimeout(() => {
+                        if (gameActive) {
+                            spawnObject();
+                        }
+                    }, GAME_CONFIG.MIN_SPAWN_DELAY + Math.random() * GAME_CONFIG.MAX_SPAWN_DELAY);
+                }
+            }
+
+            // FIXED: Proper spawn scheduling with reset on new game
+            function scheduleNextSpawn() {
+                if (!gameActive) {
+                    return;
+                }
+                
+                // Clear existing timeout if any
+                if (spawnIntervalId) {
+                    clearTimeout(spawnIntervalId);
+                }
+                
+                // Calculate spawn frequency based on current score (but for new game, score is 0)
+                currentSpawnFrequency = GAME_CONFIG.INITIAL_SPAWN_FREQUENCY - (score * GAME_CONFIG.SPEED_INCREASE_PER_SCORE);
+                
+                // Clamp the frequency between min and max
+                currentSpawnFrequency = Math.max(
+                    GAME_CONFIG.MIN_SPAWN_FREQUENCY, 
+                    Math.min(GAME_CONFIG.MAX_SPAWN_FREQUENCY, currentSpawnFrequency)
+                );
+                
+                // Schedule next spawn
+                spawnIntervalId = setTimeout(() => {
+                    if (gameActive) {
+                        spawnObject();
+                        scheduleNextSpawn(); // Schedule next one
+                    }
+                }, currentSpawnFrequency + Math.random() * (currentSpawnFrequency / 3));
+            }
+
+            // FIXED: Complete game state reset
+            function resetGameState() {
+                console.log("Resetting game state...");
+                
+                // Stop game loop
+                if (gameLoopId) {
+                    cancelAnimationFrame(gameLoopId);
+                    gameLoopId = null;
+                }
+                
+                // Stop spawn intervals
+                if (spawnIntervalId) {
+                    clearTimeout(spawnIntervalId);
+                    spawnIntervalId = null;
+                }
+                
+                // Stop combo timeout
+                if (comboTimeout) {
+                    clearTimeout(comboTimeout);
+                    comboTimeout = null;
+                }
+                
+                // Reset all variables
+                score = 0;
+                lives = GAME_CONFIG.INITIAL_LIVES;
+                gameActive = false;
+                objects = [];
+                particles = [];
+                sliceTrail = [];
+                isSlicing = false;
+                currentCombo = 0;
+                fruitsSlicedThisSwipe = 0;
+                slicedFruitIDsThisSwipe.clear();
+                
+                // FIXED: Yeh sabse important hai - spawn frequency ko reset karo
+                currentSpawnFrequency = GAME_CONFIG.INITIAL_SPAWN_FREQUENCY;
+                
+                // Reset UI
+                scoreDisplay.textContent = score;
+                updateLivesDisplay();
+                
+                console.log("Game state reset complete. Spawn frequency:", currentSpawnFrequency);
+            }
+
+            function startGame() {
+                console.log("Starting new game...");
+                
+                // Pehle purani game ki sab cheezein clean karo
+                resetGameState();
+                
+                // Nayi game shuru karo
+                gameActive = true;
+                startScreen.style.display = 'none';
+                gameOverScreen.style.display = 'none';
+                gameContainer.style.animation = '';
+                gameContainer.classList.remove('glitch-effect');
+
+                // Canvas resize karo
+                resizeCanvas();
+                
+                // Audio unlock try karo
+                unlockInitialAudio();
+
+                // Spawn object shuru karo
+                console.log("Initial spawn frequency:", currentSpawnFrequency);
+                spawnObject(); // Pehla object
+                
+                // Spawn scheduling shuru karo
+                setTimeout(() => {
+                    if (gameActive) {
+                        scheduleNextSpawn();
+                    }
+                }, 1000); // 1 second delay pehle spawn ke baad
+
+                // Game loop shuru karo
+                gameLoop();
+                
+                console.log("New game started with normal speed");
+            }
+
+            function gameOver(hitBomb = false) {
+                if (!gameActive) return;
+                
+                console.log("Game Over called");
+                gameActive = false;
+                
+                // Stop spawn scheduling
+                if (spawnIntervalId) {
+                    clearTimeout(spawnIntervalId);
+                    spawnIntervalId = null;
+                }
+                
+                // Stop combo timeout
+                if (comboTimeout) {
+                    clearTimeout(comboTimeout);
+                    comboTimeout = null;
+                }
+                
+                playAudio(sounds.gameOver);
+                resetCombo();
+
+                if (hitBomb) {
+                    gameContainer.classList.add('glitch-effect');
+                }
+
+                setTimeout(() => {
+                    finalScoreDisplay.textContent = score;
+                    gameOverScreen.style.display = 'flex';
+                    console.log("Game Over screen shown");
+                }, hitBomb ? 400 : 200);
+            }
+
+            function updateLivesDisplay() {
+                livesEmojisDisplay.innerHTML = '';
+                for(let i = 0; i < 3; i++) {
+                    const heart = document.createElement('span');
+                    heart.className = 'life-heart';
+                    heart.textContent = i < lives ? '❤️' : '🖤';
+                    if (i >= lives) heart.style.animation = 'none';
+                    livesEmojisDisplay.appendChild(heart);
+                }
+                
+                if (lives === 0 && gameActive) {
+                    gameOver();
+                }
+            }
+
+            function loseLife(missedFruit = false) {
+                if (!gameActive || lives <= 0) return;
+                lives--;
+                if (missedFruit) { 
+                    playAudio(sounds.miss); 
+                    resetCombo(); 
+                }
+                updateLivesDisplay();
+                const livesBoardEl = document.getElementById('lives-board');
+                livesBoardEl.style.animation = 'shake 0.5s ease-in-out';
+                setTimeout(() => {
+                    if (livesBoardEl) {
+                        livesBoardEl.style.animation = '';
+                    }
+                }, 500);
+
+                if (lives <= 0) {
+                    gameOver();
+                }
+            }
+
+            function getEventPos(event) {
+                const rect = canvas.getBoundingClientRect();
+                let x, y;
+                if (event.touches && event.touches.length > 0) {
+                    x = event.touches[0].clientX - rect.left;
+                    y = event.touches[0].clientY - rect.top;
+                } else {
+                    x = event.clientX - rect.left;
+                    y = event.clientY - rect.top;
+                }
+                return { x, y };
+            }
+
+            let audioUnlocked = false;
+            function unlockInitialAudio() {
+                if (audioUnlocked) return;
+                silentAudio.play().then(() => {
+                    audioUnlocked = true;
+                    Object.values(sounds).forEach(sound => {
+                        if(sound.readyState < 2) sound.load();
+                    });
+                }).catch(error => {
+                    console.log("Audio unlock failed:", error);
+                });
+            }
+            
+            function firstUserInteractionListener() {
+                unlockInitialAudio();
+                document.body.removeEventListener('click', firstUserInteractionListener);
+                document.body.removeEventListener('touchstart', firstUserInteractionListener);
+            }
+            document.body.addEventListener('click', firstUserInteractionListener, { once: true });
+            document.body.addEventListener('touchstart', firstUserInteractionListener, { once: true });
+
+            function handleSliceStart(event) {
+                if (!gameActive) return;
+                unlockInitialAudio();
+                isSlicing = true;
+                fruitsSlicedThisSwipe = 0;
+                slicedFruitIDsThisSwipe.clear();
+                sliceTrail = [getEventPos(event)];
+                event.preventDefault();
+            }
+
+            function handleSliceMove(event) {
+                if (!gameActive || !isSlicing) return;
+                const pos = getEventPos(event);
+                sliceTrail.push(pos);
+                if (sliceTrail.length > MAX_TRAIL_LENGTH) { 
+                    sliceTrail.shift(); 
+                }
+
+                if (sliceTrail.length < 2) return;
+                const p1 = sliceTrail[sliceTrail.length - 2];
+                const p2 = sliceTrail[sliceTrail.length - 1];
+
+                for (let i = objects.length - 1; i >= 0; i--) {
+                    const obj = objects[i];
+                    if (!obj.sliced) {
+                        const dist = Math.hypot(p2.x - obj.x, p2.y - obj.y);
+                        const effectiveRadius = obj.radius + (obj.radius * 0.3);
+
+                        if (dist < effectiveRadius) {
+                            const sliceAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                            obj.slice(sliceAngle);
+
+                            if (obj.isBomb && obj.sliced) {
+                                gameOver(true);
+                                return;
+                            } else if (obj.sliced && !obj.isBomb) {
+                                score += GAME_CONFIG.POINTS_PER_FRUIT;
+                                scoreDisplay.textContent = score;
+                                createScorePopup(obj.x, obj.y, GAME_CONFIG.POINTS_PER_FRUIT);
+                                if (currentCombo >= GAME_CONFIG.COMBO_THRESHOLD) {
+                                    createScorePopup(obj.x + 20, obj.y - 20, GAME_CONFIG.COMBO_BONUS_POINTS);
+                                }
+                            }
+                        }
+                    }
+                }
+                event.preventDefault();
+            }
+
+            function handleSliceEnd() {
+                if (!gameActive) return;
+                isSlicing = false;
+            }
+
+            // Event listeners
+            canvas.addEventListener('mousedown', handleSliceStart);
+            canvas.addEventListener('mousemove', handleSliceMove);
+            window.addEventListener('mouseup', handleSliceEnd);
+            canvas.addEventListener('mouseleave', () => { 
+                if(isSlicing) handleSliceEnd(); 
+            });
+
+            canvas.addEventListener('touchstart', handleSliceStart, { passive: false });
+            canvas.addEventListener('touchmove', handleSliceMove, { passive: false });
+            canvas.addEventListener('touchend', handleSliceEnd);
+            canvas.addEventListener('touchcancel', handleSliceEnd);
+
+            function drawSliceTrail() {
+                if (sliceTrail.length < 2) return;
+                ctx.beginPath();
+                ctx.moveTo(sliceTrail[0].x, sliceTrail[0].y);
+                for (let i = 1; i < sliceTrail.length; i++) {
+                    const midPointX = (sliceTrail[i-1].x + sliceTrail[i].x) / 2;
+                    const midPointY = (sliceTrail[i-1].y + sliceTrail[i].y) / 2;
+                    ctx.quadraticCurveTo(sliceTrail[i-1].x, sliceTrail[i-1].y, midPointX, midPointY);
+                }
+                const trailIntensity = Math.min(1, sliceTrail.length / (MAX_TRAIL_LENGTH * 0.5));
+                ctx.strokeStyle = `rgba(0, 255, 234, ${0.6 + trailIntensity * 0.3})`;
+                ctx.lineWidth = Math.max(5, Math.min(canvas.width, canvas.height) * 0.025) * trailIntensity;
+                ctx.lineCap = 'round'; 
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = 'rgba(0, 255, 234, 0.7)'; 
+                ctx.shadowBlur = 15;
+                ctx.stroke();
+                ctx.shadowColor = 'transparent'; 
+                ctx.shadowBlur = 0;
+
+                if (!isSlicing && sliceTrail.length > 0) {
+                    sliceTrail.splice(0, Math.min(sliceTrail.length, 2));
+                }
+            }
+
+            function gameLoop() {
+                if (!gameActive) {
+                    if (sliceTrail.length > 0) {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        drawSliceTrail();
+                    }
+                    // Agar game active nahi hai to loop band karo
+                    return;
+                }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw subtle grid background
+                ctx.strokeStyle = 'rgba(0, 150, 255, 0.05)';
+                ctx.lineWidth = 1;
+                const gridSize = 40;
+                for(let x = 0; x < canvas.width; x += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, canvas.height);
+                    ctx.stroke();
+                }
+                for(let y = 0; y < canvas.height; y += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+
+                // Update and draw particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    if (!particles[i].update()) { 
+                        particles.splice(i, 1); 
+                    } else { 
+                        particles[i].draw(); 
+                    }
+                }
+
+                // Update and draw objects
+                for (let i = objects.length - 1; i >= 0; i--) {
+                    if (!objects[i].update()) { 
+                        objects.splice(i, 1); 
+                    } else { 
+                        objects[i].draw(); 
+                    }
+                }
+                
+                drawSliceTrail();
+                
+                // Next frame ke liye request karo
+                gameLoopId = requestAnimationFrame(gameLoop);
+            }
+
+            // Add animation styles
+            const styleSheet = document.createElement("style");
+            styleSheet.type = "text/css";
+            styleSheet.innerText = `
+                @keyframes flashRed {
+                    0%, 100% { background-color: transparent; }
+                    50% { background-color: rgba(255,0,0,0.3); }
+                }
+                @keyframes shake {
+                    0%, 100% { transform: translateX(0) rotate(0); }
+                    10%, 30%, 50%, 70%, 90% { transform: translateX(-8px) rotate(-3deg); }
+                    20%, 40%, 60%, 80% { transform: translateX(8px) rotate(3deg); }
+                }
+            `;
+            document.head.appendChild(styleSheet);
+
+            // Initialize game
+            resizeCanvas();
+            updateLivesDisplay();
+            startScreen.style.display = 'flex';
+
+            // Button event listeners
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', startGame);
+
+            console.log("AHSAN Fruit Cutter Game initialized successfully!");
+        });
+    </script>
+</body>
+</html>
